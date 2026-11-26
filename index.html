@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CareConnect | Hospital Bed Availability</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">+</span><span>CareConnect<small>Hospital Bed Network</small></span></a>
+    <nav><button class="nav-link active" data-view="search">Find a Bed</button><button class="nav-link" data-view="dashboard" id="dashboardNav" hidden>Dashboard</button></nav>
+    <div class="account"><span id="userLabel">Not signed in</span><button class="btn btn-outline btn-small" id="authButton">Sign in</button></div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy"><p class="eyebrow">CONNECTED CARE • FASTER DECISIONS</p><h1>Find the care you need,<br><em>when it matters.</em></h1>
+      <p>Search participating hospitals and view their latest reported bed availability in one place.</p>
+      <a href="#searchPanel" class="btn btn-light">Search available beds <span>→</span></a></div>
+      <div class="hero-art" aria-hidden="true"><div class="pulse pulse-one"></div><div class="pulse pulse-two"></div><div class="hospital-card"><div class="cross">+</div><div class="hospital-lines"><b>Care network</b><span>Connected hospitals</span><span class="live-dot">Availability updates</span></div></div><div class="hero-stat"><strong>Live</strong><span>Firestore updates</span></div></div>
+    </section>
+
+    <section class="stats-grid" id="stats">
+      <article class="stat-card"><span class="stat-icon blue">⌂</span><div><span>Hospitals</span><strong id="statHospitals">—</strong></div></article>
+      <article class="stat-card"><span class="stat-icon green">▣</span><div><span>Available beds</span><strong id="statAvailable">—</strong></div></article>
+      <article class="stat-card"><span class="stat-icon purple">♡</span><div><span>ICU beds</span><strong id="statIcu">—</strong></div></article>
+      <article class="stat-card"><span class="stat-icon orange">↗</span><div><span>Bed categories</span><strong>4</strong></div></article>
+    </section>
+
+    <section class="content-section" id="searchPanel">
+      <div class="section-heading"><div><p class="eyebrow">HOSPITAL DIRECTORY</p><h2>Find an available bed</h2><p class="muted">Availability is based on the latest update submitted by each hospital.</p></div><span class="updated" id="connectionStatus">Connecting…</span></div>
+      <div class="filters">
+        <label class="search-field"><span>⌕</span><input id="searchInput" placeholder="Search hospital, city or area"></label>
+        <select id="typeFilter" aria-label="Bed type"><option value="all">All bed types</option><option>General</option><option>ICU</option><option>Emergency</option><option>Oxygen</option></select>
+        <select id="availabilityFilter" aria-label="Availability"><option value="all">Any availability</option><option value="available">Available beds only</option></select>
+      </div>
+      <div id="hospitalList" class="hospital-grid"><div class="empty-state">Loading hospital directory…</div></div>
+    </section>
+
+    <section class="content-section dashboard-section" id="dashboardView" hidden>
+      <div class="section-heading"><div><p class="eyebrow">MANAGEMENT CONSOLE</p><h2 id="dashboardTitle">Dashboard</h2><p class="muted">Manage hospital details, bed counts and reservation requests.</p></div></div>
+      <div id="adminSetupNotice" class="notice" hidden>Admin account is signed in but has no hospital linked. Create a hospital profile below.</div>
+      <div class="admin-layout">
+        <div class="panel">
+          <h3 id="hospitalFormTitle">Hospital profile</h3>
+          <form id="hospitalForm" class="stack-form">
+            <label>Hospital name<input id="hospitalName" required maxlength="100" placeholder="e.g. City Care Hospital"></label>
+            <label>Address<input id="hospitalAddress" required maxlength="180" placeholder="Street, area, city"></label>
+            <div class="two-fields"><label>City<input id="hospitalCity" required maxlength="60" placeholder="City"></label><label>Contact number<input id="hospitalPhone" required maxlength="20" placeholder="+91…"></label></div>
+            <label>Hospital description<textarea id="hospitalDescription" rows="2" maxlength="300" placeholder="Specialities or additional information"></textarea></label>
+            <button class="btn btn-primary" type="submit">Save hospital profile</button>
+          </form>
+          <div class="divider"></div>
+          <h3>Update bed inventory</h3>
+          <form id="bedForm" class="stack-form">
+            <label>Bed category<select id="bedType"><option>General</option><option>ICU</option><option>Emergency</option><option>Oxygen</option></select></label>
+            <div class="two-fields"><label>Total beds<input id="bedTotal" type="number" min="0" max="10000" required value="0"></label><label>Occupied beds<input id="bedOccupied" type="number" min="0" max="10000" required value="0"></label></div>
+            <p class="helper">Available beds are calculated as total beds minus occupied beds.</p>
+            <button class="btn btn-primary" type="submit">Save bed availability</button>
+          </form>
+          <div id="bedInventory" class="inventory-list"></div>
+        </div>
+        <div class="panel">
+          <h3>Reservation requests</h3><p class="muted small">Review requests for beds at your hospital.</p>
+          <div id="requestList"><div class="empty-state">No requests to display.</div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer><span>CareConnect • Network-Based Hospital Bed Availability System</span><span>Academic demonstration project</span></footer>
+
+  <dialog id="authDialog" class="modal">
+    <form method="dialog"><button class="modal-close" aria-label="Close">×</button></form>
+    <p class="eyebrow">WELCOME TO CARECONNECT</p><h2 id="authTitle">Sign in</h2><p class="muted" id="authSubtitle">Access the hospital bed network.</p>
+    <form id="authForm" class="stack-form">
+      <label id="nameField" hidden>Full name<input id="authName" maxlength="80" placeholder="Your name"></label>
+      <label>Email address<input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+      <label>Password<input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></label>
+      <button class="btn btn-primary" id="authSubmit" type="submit">Sign in</button>
+    </form>
+    <p class="switch-auth"><span id="switchText">New to CareConnect?</span> <button id="switchAuth" class="text-button" type="button">Create an account</button></p>
+    <p class="helper">Hospital administrator accounts are provisioned by the project administrator. See README for setup.</p>
+  </dialog>
+
+  <dialog id="bookingDialog" class="modal">
+    <form method="dialog"><button class="modal-close" aria-label="Close">×</button></form>
+    <p class="eyebrow">BED REQUEST</p><h2>Request a bed</h2><p id="bookingHospital" class="muted"></p>
+    <form id="bookingForm" class="stack-form">
+      <input id="bookingHospitalId" type="hidden"><label>Bed category<select id="bookingType"><option>General</option><option>ICU</option><option>Emergency</option><option>Oxygen</option></select></label>
+      <label>Patient name<input id="patientName" required maxlength="80"></label>
+      <label>Contact number<input id="patientPhone" required maxlength="20"></label>
+      <label>Additional note (optional)<textarea id="bookingNote" rows="2" maxlength="300"></textarea></label>
+      <button class="btn btn-primary" type="submit">Submit request</button>
+    </form>
+    <p class="helper">A request is not a confirmed admission. Wait for direct confirmation from the hospital.</p>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body></html>

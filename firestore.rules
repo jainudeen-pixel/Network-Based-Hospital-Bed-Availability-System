@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isAdmin() { return signedIn() && userDoc().role == 'admin'; }
+    function ownsHospital(hospitalId) {
+      return isAdmin() && userDoc().hospitalId == hospitalId;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == 'patient';
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.email == resource.data.email;
+      allow delete: if false;
+    }
+
+    match /hospitals/{hospitalId} {
+      allow read: if true;
+      allow create: if isAdmin() && request.resource.data.adminId == request.auth.uid
+        && !('hospitalId' in userDoc());
+      allow update: if ownsHospital(hospitalId)
+        && request.resource.data.adminId == resource.data.adminId;
+      allow delete: if false;
+    }
+
+    match /beds/{bedId} {
+      allow read: if true;
+      allow create: if isAdmin() && ownsHospital(request.resource.data.hospitalId)
+        && request.resource.data.total is int && request.resource.data.occupied is int
+        && request.resource.data.occupied >= 0
+        && request.resource.data.total >= request.resource.data.occupied;
+      allow update: if isAdmin() && ownsHospital(resource.data.hospitalId)
+        && request.resource.data.hospitalId == resource.data.hospitalId
+        && request.resource.data.total is int && request.resource.data.occupied is int
+        && request.resource.data.occupied >= 0
+        && request.resource.data.total >= request.resource.data.occupied;
+      allow delete: if false;
+    }
+
+    match /reservations/{reservationId} {
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow read: if signedIn() &&
+        (resource.data.userId == request.auth.uid || ownsHospital(resource.data.hospitalId));
+      allow update: if ownsHospital(resource.data.hospitalId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.hospitalId == resource.data.hospitalId
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['approved', 'rejected'];
+      allow delete: if false;
+    }
+  }
+}
